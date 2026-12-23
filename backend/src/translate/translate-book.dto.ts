@@ -1,5 +1,6 @@
 import { ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import { ErrorResultDto } from '../dto/result.dto';
+import { BOOK_STATUSES, type BookStatus } from '../types/translate.types';
 
 export class TranslateBookResultDto {
   @ApiProperty({ example: 'success', enum: ['success'] })
@@ -27,8 +28,14 @@ export class TranslateBookDoneDto {
   @ApiProperty({ example: true })
   done: true;
 
+  @ApiProperty({ enum: BOOK_STATUSES, description: 'Чим усе закінчилося' })
+  status: BookStatus;
+
   @ApiProperty({ example: 100 })
   progress: number;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Заповнено, якщо частину фрагментів не перекладено' })
+  errorMessage: string | null;
 
   @ApiProperty()
   originalFilename: string;

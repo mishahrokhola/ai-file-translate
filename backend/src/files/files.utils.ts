@@ -1,4 +1,5 @@
-import { parse, join } from 'path';
+import { BadRequestException } from '@nestjs/common';
+import { parse, join, resolve, sep } from 'path';
 
 export function storagePath(...parts: string[]): string {
   return join(process.cwd(), 'storage', ...parts);
@@ -12,8 +13,31 @@ export function userBooksPath(userId: number, ...parts: string[]): string {
   return booksPath(`user-${userId}`, ...parts);
 }
 
+/**
+ * Будує шлях усередині base і кидає помилку, якщо він веде назовні.
+ * Перевіряємо готовий шлях, а не текст: неважливо, яким саме трюком з нього намагалися вийти.
+ */
+export function joinInside(base: string, ...parts: string[]): string {
+  const root = resolve(base);
+  const target = resolve(root, ...parts);
+
+  // sep наприкінці обов'язковий: без нього "/storage-old" вважалося б частиною "/storage"
+  if (!target.startsWith(root + sep)) {
+    throw new BadRequestException('Некоректна назва файлу');
+  }
+
+  return target;
+}
+
 export function userBookFolderPath(userId: number, filename: string, ...parts: string[]): string {
-  return userBooksPath(userId, filename, ...parts);
+  // Назва приходить із запиту, тож "../../щось" вивело б за межі папки користувача
+  if (['', '.', '..'].includes(filename) || /[\\/]/.test(filename)) {
+    throw new BadRequestException('Некоректна назва файлу');
+  }
+
+  const bookFolder = joinInside(userBooksPath(userId), filename);
+
+  return parts.length ? joinInside(bookFolder, ...parts) : bookFolder;
 }
 
 export function getTranslatedFilename(filename: string): string {

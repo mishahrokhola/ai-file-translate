@@ -5,8 +5,9 @@ import { DecimalPipe } from '@angular/common';
 import { FilesService } from '@core/files';
 import { ThemeService } from '@core/theme';
 import { HotToastService } from '@ngxpert/hot-toast';
-import { TranslateBookErrorData, TranslateService } from '@core/translate';
+import { TranslateService } from '@core/translate';
 import { DragDropHandler } from '@core/upload';
+import { switchMap } from 'rxjs';
 
 type UploadState = 'IDLE' | 'UPLOADING' | 'TRANSLATING' | 'COMPLETED' | 'ERROR';
 
@@ -27,7 +28,7 @@ export class BookUpload {
   progress = signal(0);
   readyFile = signal<string | null>(null);
   errorMessage = signal<string | null>(null);
-  errorData = signal<TranslateBookErrorData | null>(null);
+  failedFile = signal<string | null>(null); // книга, переклад якої можна продовжити
 
   isDarkMode = computed(() => this.themeService.theme() === 'dark');
 
@@ -61,8 +62,8 @@ export class BookUpload {
     filename && this.filesService.download(filename, 'translated');
   }
 
-  restore(errorData: TranslateBookErrorData, chunkIndex: number) {
-    this.startStreaming(errorData.originalFilename, chunkIndex);
+  restore(filename: string) {
+    this.startStreaming(filename);
   }
 
   startNewFile(): void {
@@ -85,6 +86,8 @@ export class BookUpload {
     if (this.state() === 'UPLOADING' || this.state() === 'TRANSLATING') return;
 
     this.readyFile.set(null);
+    this.failedFile.set(null);
+    this.progress.set(0);
     this.state.set('UPLOADING');
 
     this.filesService.upload(file).subscribe({
@@ -102,33 +105,37 @@ export class BookUpload {
     });
   }
 
-  private startStreaming(filename: string, startFrom = 0) {
+  private startStreaming(filename: string) {
     this.state.set('TRANSLATING');
-    this.errorData.set(null);
+    this.failedFile.set(null);
 
-    this.translateService.trackProgress(filename, startFrom).subscribe({
-      next: (data) => {
-        this.progress.set(data.progress);
+    this.translateService
+      .start(filename)
+      .pipe(switchMap(() => this.translateService.trackProgress(filename)))
+      .subscribe({
+        next: (event) => {
+          this.progress.set(event.progress);
 
-        if (data.progress === 100) {
-          this.readyFile.set(data.originalFilename);
-          this.state.set('COMPLETED');
-          const el = this.fileInput()?.nativeElement;
-          if (el) el.value = '';
-        }
-      },
-      error: (err) => {
-        console.error('SSE Error:', err);
+          if (!('done' in event)) return;
 
-        const message = this.translateService.isErrorData(err) ? err.result.errorMessage : err;
+          if (event.status === 'translated') {
+            this.readyFile.set(filename);
+            this.state.set('COMPLETED');
+          } else {
+            this.showFailure(filename, event.errorMessage ?? 'Переклад зупинився на півдорозі.');
+          }
+        },
+        error: (err) => {
+          console.error('Translate error:', err);
+          this.showFailure(filename, "Немає зв'язку із сервером. Уже перекладене збережено.");
+        },
+      });
+  }
 
-        this.state.set('ERROR');
-        this.errorMessage.set(message);
-        this.errorData.set(this.translateService.isErrorData(err) ? err : null);
-
-        this.resetProcess();
-      },
-    });
+  private showFailure(filename: string, message: string) {
+    this.state.set('ERROR');
+    this.errorMessage.set(message);
+    this.failedFile.set(filename);
   }
 
   private isValidFileType(file: File, allowedTypes: string[]): boolean {

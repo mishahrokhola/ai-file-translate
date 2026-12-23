@@ -1,12 +1,16 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { FileInfoDto } from '../files/file-info.dto';
+import { BOOK_STATUSES, type BookStatus } from '../types/translate.types';
 
 export class BookDto {
-  @ApiProperty({ description: 'Статус файлу', enum: ['uploaded', 'translating', 'translated', 'error'] })
-  status!: 'uploaded' | 'translating' | 'translated' | 'error';
+  @ApiProperty({ description: 'Статус файлу', enum: BOOK_STATUSES })
+  status!: BookStatus;
 
   @ApiProperty({ description: 'Прогрес перекладу' })
   progress!: number;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Заповнено, якщо частину фрагментів не перекладено' })
+  errorMessage!: string | null;
 
   @ApiProperty({ description: 'Назва завантаженого файлу' })
   name!: string;

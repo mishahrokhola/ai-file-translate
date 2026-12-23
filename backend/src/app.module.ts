@@ -9,11 +9,12 @@ import { TranslateController } from './translate/translate.controller';
 import { FilesService } from './files/files.service';
 import { BooksService } from './books/books.service';
 import { TranslateService } from './translate/translate.service';
+import { TranslateStorageService } from './translate/translate-storage.service';
 import { GoogleTranslateService } from './ai/google-translate.service';
 
 @Module({
   imports: [ConfigModule.forRoot()],
   controllers: [FilesController, TranslateController, BooksController],
-  providers: [FilesService, TranslateService, BooksService, GeminiService, GoogleTranslateService],
+  providers: [FilesService, TranslateService, TranslateStorageService, BooksService, GeminiService, GoogleTranslateService],
 })
 export class AppModule {}

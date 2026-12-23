@@ -1,1 +1,1 @@
-export { TranslateService, type TranslateBookErrorData } from './translate.service';
+export { TranslateService } from './translate.service';

@@ -108,20 +108,18 @@
               </p>
             </div>
 
-            @if (errorData(); as errorData) {
-              @if (errorData.chunkIndex; as chunkIndex) {
-                <div class="flex justify-end">
-                  <button
-                    (click)="restore(errorData, chunkIndex)"
-                    class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-all active:scale-95 flex items-center gap-2"
-                  >
-                    <svg width="14" height="14" stroke-width="3">
-                      <use href="#icon-rotate-ccw" />
-                    </svg>
-                    Відновити
-                  </button>
-                </div>
-              }
+            @if (failedFile(); as filename) {
+              <div class="flex justify-end">
+                <button
+                  (click)="restore(filename)"
+                  class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-all active:scale-95 flex items-center gap-2"
+                >
+                  <svg width="14" height="14" stroke-width="3">
+                    <use href="#icon-rotate-ccw" />
+                  </svg>
+                  Відновити
+                </button>
+              </div>
             }
           </div>
         </div>
